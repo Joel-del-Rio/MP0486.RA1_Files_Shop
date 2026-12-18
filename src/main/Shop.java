@@ -29,7 +29,7 @@ public class Shop {
 //	private Sale[] sales;
 	private ArrayList<Sale> sales;
 	private int numberSales;
-	private Dao dao = new DaoImplFile();
+	private Dao dao = new DaoImplJDBC();
 
 	final static double TAX_RATE = 1.04;
 
@@ -196,11 +196,20 @@ public class Shop {
 	 * read inventory from file
 	 */
 	private void readInventory() {
+		dao.connect();
 		inventory = dao.getInventory();
+		dao.disconnect();
+		numberProducts = inventory.size();
 	}
-	
+
+	/**
+	 * export current inventory to historical table
+	 */
 	public boolean writeInventory() {
-		return dao.writeInventory(inventory);
+		dao.connect();
+		boolean exported = dao.writeInventory(inventory);
+		dao.disconnect();
+		return exported;
 	}
 
 	/**
@@ -472,6 +481,38 @@ public class Shop {
 		}
 		inventory.add(product);
 		numberProducts++;
+
+		// insert the new product in the table
+		dao.connect();
+		dao.addProduct(product);
+		dao.disconnect();
+	}
+
+	/**
+	 * update a product of the inventory
+	 *
+	 * @param product
+	 */
+	public void updateProduct(Product product) {
+		// update the product in the table
+		dao.connect();
+		dao.updateProduct(product);
+		dao.disconnect();
+	}
+
+	/**
+	 * remove a product from the inventory
+	 *
+	 * @param product
+	 */
+	public void deleteProduct(Product product) {
+		inventory.remove(product);
+		numberProducts--;
+
+		// delete the product from the table
+		dao.connect();
+		dao.deleteProduct(product.getId());
+		dao.disconnect();
 	}
 
 	/**
